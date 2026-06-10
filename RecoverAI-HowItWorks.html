@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RecoverAI — How It Works</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #1a1a2e;
+    --blue: #2563eb;
+    --green: #16a34a;
+    --red: #dc2626;
+    --orange: #ea580c;
+    --purple: #7c3aed;
+    --wa: #075e54;
+    --wa-green: #25d366;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f8fafc;
+    color: #111;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    background: var(--navy);
+    color: #fff;
+    text-align: center;
+    padding: 64px 24px 56px;
+  }
+
+  .hero-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+
+  .logo-box {
+    width: 44px; height: 44px;
+    background: #f97316;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 16px;
+  }
+
+  .logo-label { font-size: 22px; font-weight: 700; }
+  .logo-sub { font-size: 13px; opacity: .5; }
+
+  .hero h1 { font-size: clamp(28px, 5vw, 48px); font-weight: 800; line-height: 1.15; margin-bottom: 16px; }
+  .hero h1 span { color: #818cf8; }
+  .hero p { font-size: 16px; color: rgba(255,255,255,.65); max-width: 540px; margin: 0 auto 36px; line-height: 1.6; }
+
+  .hero-stats {
+    display: flex; justify-content: center; gap: 40px; flex-wrap: wrap;
+  }
+
+  .hero-stat { text-align: center; }
+  .hero-stat .num { font-size: 28px; font-weight: 800; color: #818cf8; }
+  .hero-stat .lbl { font-size: 12px; color: rgba(255,255,255,.5); margin-top: 2px; }
+
+  /* ── SECTION ── */
+  .section { padding: 72px 24px; }
+  .section-inner { max-width: 1000px; margin: 0 auto; }
+
+  .section-label {
+    text-align: center;
+    font-size: 12px; font-weight: 700; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--blue);
+    margin-bottom: 10px;
+  }
+
+  .section-title {
+    text-align: center;
+    font-size: clamp(22px, 3.5vw, 34px);
+    font-weight: 800; color: #0f172a;
+    margin-bottom: 48px;
+  }
+
+  /* ── STEPS ── */
+  .steps { display: flex; flex-direction: column; gap: 64px; }
+
+  .step {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    align-items: center;
+  }
+
+  .step.reverse .step-visual { order: -1; }
+
+  @media (max-width: 720px) {
+    .step { grid-template-columns: 1fr; }
+    .step.reverse .step-visual { order: 0; }
+  }
+
+  .step-meta { }
+
+  .step-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: var(--navy); color: #fff;
+    font-size: 14px; font-weight: 800;
+    margin-bottom: 14px;
+  }
+
+  .step-title { font-size: 22px; font-weight: 700; margin-bottom: 10px; }
+  .step-desc { font-size: 14px; color: #475569; line-height: 1.7; margin-bottom: 16px; }
+
+  .step-bullets { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .step-bullets li {
+    display: flex; align-items: flex-start; gap: 8px;
+    font-size: 13px; color: #374151;
+  }
+  .step-bullets li::before {
+    content: '✓';
+    color: var(--green); font-weight: 700; flex-shrink: 0; margin-top: 1px;
+  }
+
+  /* ── MINI UI CARDS ── */
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 4px 24px rgba(0,0,0,.08);
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+  }
+
+  .card-bar {
+    background: var(--navy);
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .card-bar-dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.2); }
+  .card-bar-title { font-size: 12px; font-weight: 600; color: rgba(255,255,255,.8); margin-left: 4px; }
+
+  /* Customer list mini */
+  .mini-table { width: 100%; }
+  .mini-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px;
+    border-bottom: 1px solid #f1f5f9;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .mini-row:hover { background: #f8fafc; }
+  .mini-row.highlight { background: #eef2ff; }
+
+  .mini-avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0;
+  }
+
+  .mini-name { font-size: 12px; font-weight: 600; flex: 1; }
+  .mini-sub { font-size: 10px; color: #94a3b8; }
+
+  .mini-badge {
+    padding: 2px 8px; border-radius: 20px;
+    font-size: 10px; font-weight: 600;
+  }
+
+  .b-partial { background: #eff6ff; color: #2563eb; }
+  .b-npa { background: #fef2f2; color: #dc2626; }
+  .b-paid { background: #f0fdf4; color: #16a34a; }
+  .b-lead { background: #fff7ed; color: #ea580c; }
+
+  .mini-dpd { font-size: 12px; font-weight: 700; color: #dc2626; min-width: 24px; text-align: right; }
+
+  /* Detail panel mini */
+  .mini-detail { padding: 14px; }
+  .mini-detail-header { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+  .mini-fin-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: #e2e8f0; border-radius: 8px; overflow: hidden; margin-bottom: 12px; }
+  .mini-fin-cell { background: #fff; padding: 8px; }
+  .mini-fin-cell.red-bg { background: #fff5f5; }
+  .mini-fin-lbl { font-size: 9px; color: #94a3b8; text-transform: uppercase; font-weight: 600; margin-bottom: 2px; }
+  .mini-fin-val { font-size: 13px; font-weight: 700; }
+  .mini-fin-val.red { color: var(--red); }
+  .mini-fin-val.gray { color: #94a3b8; }
+
+  .mini-next-action {
+    background: #eff6ff; border: 1px solid #bfdbfe;
+    border-radius: 8px; padding: 8px 12px;
+    display: flex; align-items: center; gap: 8px;
+    font-size: 11px;
+  }
+
+  .mini-na-label { font-size: 9px; font-weight: 700; color: #2563eb; text-transform: uppercase; }
+  .mini-na-text { font-size: 12px; font-weight: 600; }
+
+  /* WhatsApp mini */
+  .wa-mini-header {
+    background: var(--wa); color: #fff;
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .wa-mini-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--wa-green);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700;
+  }
+
+  .wa-mini-name { font-size: 12px; font-weight: 600; flex: 1; }
+
+  .ai-chip {
+    padding: 3px 10px; border-radius: 20px;
+    background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.3);
+    font-size: 10px; font-weight: 600; color: #fff;
+  }
+
+  .wa-mini-body {
+    background: #e5ddd5;
+    padding: 12px;
+    min-height: 180px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+
+  .wa-bubble {
+    max-width: 80%; padding: 8px 10px;
+    border-radius: 8px; font-size: 12px; line-height: 1.5;
+    opacity: 0; transform: translateY(6px);
+    transition: opacity .4s, transform .4s;
+  }
+  .wa-bubble.visible { opacity: 1; transform: translateY(0); }
+  .wa-bubble.from-ai { background: #fff; align-self: flex-start; border-top-left-radius: 2px; }
+  .wa-bubble.from-user { background: #dcf8c6; align-self: flex-end; border-top-right-radius: 2px; }
+
+  .wa-bubble-time { font-size: 9px; color: #94a3b8; margin-top: 3px; text-align: right; }
+  .wa-bubble.from-ai .wa-bubble-time { text-align: left; }
+
+  .wa-typing-mini {
+    background: #fff; padding: 8px 12px; border-radius: 8px;
+    border-top-left-radius: 2px; display: flex; gap: 4px; align-self: flex-start;
+    opacity: 0; transition: opacity .3s;
+  }
+  .wa-typing-mini.visible { opacity: 1; }
+
+  .td { width: 6px; height: 6px; border-radius: 50%; background: #94a3b8; animation: tb 1.2s infinite; }
+  .td:nth-child(2) { animation-delay: .2s; }
+  .td:nth-child(3) { animation-delay: .4s; }
+  @keyframes tb { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-4px)} }
+
+  /* Activity mini */
+  .activity-mini { padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; }
+  .act-item { display: flex; gap: 10px; }
+  .act-dot-wrap { display: flex; flex-direction: column; align-items: center; gap: 0; }
+  .act-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+  .act-line { width: 2px; flex: 1; background: #e2e8f0; min-height: 20px; }
+  .act-body { flex: 1; padding-bottom: 4px; }
+  .act-type { font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 10px; display: inline-flex; align-items: center; gap: 3px; margin-bottom: 3px; }
+  .act-title { font-size: 12px; font-weight: 600; }
+  .act-desc { font-size: 11px; color: #64748b; }
+  .act-time { font-size: 10px; color: #94a3b8; margin-left: 6px; }
+
+  /* Calls mini */
+  .calls-mini { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .call-row {
+    display: flex; align-items: center; gap: 8px;
+    border: 1px solid #e2e8f0; border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .call-num-badge { background: var(--navy); color: #fff; padding: 2px 8px; border-radius: 5px; font-size: 10px; font-weight: 700; }
+  .call-ai-badge { background: #fdf4ff; color: #a855f7; border: 1px solid #e9d5ff; padding: 2px 7px; border-radius: 5px; font-size: 10px; font-weight: 600; }
+  .call-time-txt { font-size: 11px; color: #64748b; flex: 1; }
+  .call-summary-btn { background: #fdf4ff; color: #a855f7; border: 1px solid #e9d5ff; border-radius: 10px; font-size: 10px; font-weight: 600; padding: 2px 8px; cursor: pointer; }
+  .call-status-green { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; border-radius: 10px; font-size: 10px; font-weight: 600; padding: 2px 8px; }
+
+  /* Expanded summary */
+  .summary-expand {
+    background: #fafafa; border: 1px solid #e9d5ff;
+    border-radius: 8px; padding: 10px 12px;
+    font-size: 11px; color: #374151; line-height: 1.6;
+    display: none;
+  }
+  .summary-expand.open { display: block; }
+
+  /* ── FLOW DIAGRAM ── */
+  .flow { background: #fff; }
+
+  .flow-steps {
+    display: flex; align-items: flex-start; gap: 0;
+    overflow-x: auto; padding: 8px 0 24px;
+    justify-content: center;
+    flex-wrap: wrap; gap: 0;
+  }
+
+  .flow-step {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 10px; min-width: 130px; flex: 1; max-width: 160px;
+    position: relative;
+  }
+
+  .flow-step:not(:last-child)::after {
+    content: '→';
+    position: absolute;
+    right: -10px; top: 24px;
+    font-size: 18px; color: #94a3b8;
+    z-index: 1;
+  }
+
+  .flow-icon {
+    width: 52px; height: 52px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+  }
+
+  .flow-icon.navy { background: var(--navy); }
+  .flow-icon.blue { background: #eff6ff; }
+  .flow-icon.green { background: #f0fdf4; }
+  .flow-icon.purple { background: #fdf4ff; }
+  .flow-icon.orange { background: #fff7ed; }
+
+  .flow-step-title { font-size: 12px; font-weight: 700; text-align: center; color: #0f172a; }
+  .flow-step-desc { font-size: 11px; color: #64748b; text-align: center; line-height: 1.4; }
+
+  /* ── AI BOT DEMO (live) ── */
+  .demo-section { background: #f1f5f9; }
+
+  .demo-box {
+    max-width: 480px; margin: 0 auto;
+    background: #fff; border-radius: 16px;
+    box-shadow: 0 8px 32px rgba(0,0,0,.1);
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+  }
+
+  .demo-header {
+    background: var(--wa); color: #fff;
+    padding: 12px 16px;
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  .demo-avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: var(--wa-green);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px;
+  }
+
+  .demo-name { font-weight: 700; font-size: 14px; }
+  .demo-sub { font-size: 11px; opacity: .75; }
+
+  .demo-ai-tag {
+    margin-left: auto; padding: 5px 12px;
+    background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.3);
+    border-radius: 20px; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: background .2s;
+  }
+  .demo-ai-tag:hover { background: rgba(255,255,255,.25); }
+  .demo-ai-tag.active { background: var(--wa-green); border-color: var(--wa-green); }
+
+  .demo-messages {
+    background: #e5ddd5;
+    padding: 14px;
+    min-height: 260px; max-height: 340px;
+    overflow-y: auto;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+
+  .demo-empty {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; color: #6b7280; gap: 6px;
+    padding: 20px;
+  }
+
+  .demo-empty p { font-size: 13px; }
+  .demo-empty .hint { font-size: 12px; color: #9ca3af; }
+
+  .d-bubble {
+    max-width: 78%; padding: 9px 12px;
+    border-radius: 10px; font-size: 13px; line-height: 1.55;
+    opacity: 0; transform: translateY(8px);
+    transition: opacity .35s ease, transform .35s ease;
+  }
+  .d-bubble.vis { opacity: 1; transform: translateY(0); }
+  .d-bubble.bot { background: #fff; align-self: flex-start; border-top-left-radius: 2px; }
+  .d-bubble.usr { background: #dcf8c6; align-self: flex-end; border-top-right-radius: 2px; }
+
+  .d-bubble-t { font-size: 10px; color: #94a3b8; margin-top: 3px; }
+  .d-bubble.bot .d-bubble-t { text-align: left; }
+  .d-bubble.usr .d-bubble-t { text-align: right; }
+
+  .d-typing {
+    background: #fff; padding: 9px 13px; border-radius: 10px;
+    border-top-left-radius: 2px; align-self: flex-start;
+    display: flex; gap: 4px; align-items: center;
+    opacity: 0; transition: opacity .25s;
+  }
+  .d-typing.vis { opacity: 1; }
+
+  .dtd { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; animation: tb 1.2s infinite; }
+  .dtd:nth-child(2) { animation-delay: .2s; }
+  .dtd:nth-child(3) { animation-delay: .4s; }
+
+  .qr-bar {
+    display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0 2px;
+    align-self: stretch;
+  }
+
+  .qr {
+    padding: 6px 13px; background: #fff;
+    border: 1.5px solid var(--wa); border-radius: 20px;
+    font-size: 12px; font-weight: 500; color: var(--wa);
+    cursor: pointer; transition: all .2s;
+  }
+  .qr:hover { background: var(--wa); color: #fff; }
+
+  .demo-input-row {
+    padding: 10px 14px; background: #f0f0f0;
+    display: flex; gap: 8px;
+  }
+
+  .demo-input {
+    flex: 1; padding: 9px 14px; border: none;
+    border-radius: 22px; font-size: 13px; outline: none;
+    background: #fff;
+  }
+
+  .demo-send {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: var(--wa); border: none; color: #fff;
+    font-size: 15px; cursor: pointer; display: flex;
+    align-items: center; justify-content: center;
+  }
+
+  /* ── STATUS BADGES ── */
+  .status-tag {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 20px;
+    font-size: 12px; font-weight: 600;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--navy); color: rgba(255,255,255,.4);
+    text-align: center; padding: 28px 24px;
+    font-size: 13px;
+  }
+
+  footer strong { color: rgba(255,255,255,.7); }
+
+  /* Animate on scroll */
+  .fade-up {
+    opacity: 0; transform: translateY(24px);
+    transition: opacity .5s ease, transform .5s ease;
+  }
+  .fade-up.in { opacity: 1; transform: translateY(0); }
+
+  .divider { height: 1px; background: #e2e8f0; }
+</style>
+</head>
+<body>
+
+<!-- ── HERO ── -->
+<section class="hero">
+  <div class="hero-logo">
+    <div class="logo-box">RA</div>
+    <div>
+      <div class="logo-label">RecoverAI</div>
+      <div class="logo-sub">Bajaj Finance · Recovery Platform</div>
+    </div>
+  </div>
+  <h1>AI-Powered Loan Recovery.<br /><span>From Overdue to Paid.</span></h1>
+  <p>RecoverAI uses intelligent AI agents to contact borrowers via WhatsApp and calls, negotiate repayments, secure Promise-to-Pay commitments, and log every interaction — automatically.</p>
+  <div class="hero-stats">
+    <div class="hero-stat"><div class="num">3×</div><div class="lbl">Faster Recovery</div></div>
+    <div class="hero-stat"><div class="num">24/7</div><div class="lbl">AI Agent Active</div></div>
+    <div class="hero-stat"><div class="num">100%</div><div class="lbl">Auto-Logged</div></div>
+    <div class="hero-stat"><div class="num">↓60%</div><div class="lbl">Agent Workload</div></div>
+  </div>
+</section>
+
+<!-- ── FLOW ── -->
+<section class="section flow">
+  <div class="section-inner">
+    <div class="section-label">End-to-End Workflow</div>
+    <div class="section-title">How Recovery Happens</div>
+    <div class="flow-steps fade-up">
+      <div class="flow-step">
+        <div class="flow-icon navy" style="font-size:22px">👥</div>
+        <div class="flow-step-title">Overdue Account Detected</div>
+        <div class="flow-step-desc">System flags customers by DPD, outstanding, and risk score</div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-icon blue">🤖</div>
+        <div class="flow-step-title">AI Agent Contacts Borrower</div>
+        <div class="flow-step-desc">AI initiates call or WhatsApp with personalized context</div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-icon purple">💬</div>
+        <div class="flow-step-title">Smart Negotiation</div>
+        <div class="flow-step-desc">Handles objections, secures PTP, sends payment links</div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-icon green">✅</div>
+        <div class="flow-step-title">Payment Recovered</div>
+        <div class="flow-step-desc">Status updated, activity logged, agent notified</div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-icon orange">📊</div>
+        <div class="flow-step-title">Agent Reviews</div>
+        <div class="flow-step-desc">Human oversight on escalations, disputes, and NPA cases</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── STEPS ── -->
+<section class="section">
+  <div class="section-inner">
+    <div class="section-label">Platform Walkthrough</div>
+    <div class="section-title">Inside the Dashboard</div>
+    <div class="steps">
+
+      <!-- STEP 1: Customer List -->
+      <div class="step fade-up">
+        <div class="step-meta">
+          <div class="step-num">1</div>
+          <div class="step-title">Accounts View — Prioritise at a Glance</div>
+          <div class="step-desc">Every overdue account is ranked by Days Past Due (DPD) and outstanding balance. Agents or the AI instantly know who needs action today.</div>
+          <ul class="step-bullets">
+            <li>Filter by status: New Lead, PTP, Partial Paid, NPA</li>
+            <li>Sort by Outstanding to tackle highest-risk first</li>
+            <li>Click any row to open the full recovery panel</li>
+          </ul>
+        </div>
+        <div class="step-visual">
+          <div class="card">
+            <div class="card-bar">
+              <div class="card-bar-dot"></div><div class="card-bar-dot"></div><div class="card-bar-dot"></div>
+              <span class="card-bar-title">RecoverAI · Accounts (5)</span>
+            </div>
+            <div class="mini-table">
+              <div class="mini-row" style="background:#fafafa;border-bottom:1px solid #e2e8f0;font-size:10px;color:#94a3b8;padding:6px 14px;display:grid;grid-template-columns:32px 1fr 80px 36px 60px">
+                <span></span><span>CUSTOMER</span><span>STATUS</span><span>DPD</span><span>EMI/MO</span>
+              </div>
+              <div class="mini-row" style="display:grid;grid-template-columns:32px 1fr 80px 36px 60px">
+                <div class="mini-avatar" style="background:#f97316;width:26px;height:26px;font-size:10px">AS</div>
+                <div><div class="mini-name">Amit Singh</div><div class="mini-sub">Personal · BFL-53ACT</div></div>
+                <span class="mini-badge b-lead">New Lead</span>
+                <span class="mini-dpd">80</span>
+                <span style="font-size:11px;font-weight:600">₹30K</span>
+              </div>
+              <div class="mini-row" style="display:grid;grid-template-columns:32px 1fr 80px 36px 60px">
+                <div class="mini-avatar" style="background:#8b5cf6;width:26px;height:26px;font-size:10px">NK</div>
+                <div><div class="mini-name">Neha Kapoor</div><div class="mini-sub">Business · BFL-05291</div></div>
+                <span class="mini-badge b-npa">NPA</span>
+                <span class="mini-dpd">45</span>
+                <span style="font-size:11px;font-weight:600">₹28K</span>
+              </div>
+              <div class="mini-row" style="display:grid;grid-template-columns:32px 1fr 80px 36px 60px">
+                <div class="mini-avatar" style="background:#22c55e;width:26px;height:26px;font-size:10px">KD</div>
+                <div><div class="mini-name">Kiran Desai</div><div class="mini-sub">Personal · BFL-03341</div></div>
+                <span class="mini-badge b-paid">Paid</span>
+                <span style="font-size:12px;font-weight:700;color:#22c55e">0</span>
+                <span style="font-size:11px;font-weight:600">₹14.5K</span>
+              </div>
+              <div class="mini-row highlight" style="display:grid;grid-template-columns:32px 1fr 80px 36px 60px">
+                <div class="mini-avatar" style="background:#dc2626;width:26px;height:26px;font-size:10px">AC</div>
+                <div><div class="mini-name">Aarush Choudhary</div><div class="mini-sub">Personal · BFL-07734</div></div>
+                <span class="mini-badge b-partial">Partial Paid</span>
+                <span class="mini-dpd">18</span>
+                <span style="font-size:11px;font-weight:600">₹10K</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: Detail Panel -->
+      <div class="step reverse fade-up">
+        <div class="step-meta">
+          <div class="step-num">2</div>
+          <div class="step-title">Recovery Panel — Full Borrower Context</div>
+          <div class="step-desc">Clicking a customer opens the recovery panel. Everything the agent or AI needs: outstanding amounts, penal charges, DPD, next action, contact info — in one place.</div>
+          <ul class="step-bullets">
+            <li>Financial summary: Outstanding, Penal Charges, Total Due</li>
+            <li>Update loan status with a single click (PTP, Partial Paid, NPA…)</li>
+            <li>Set next action with a date — AI executes it automatically</li>
+          </ul>
+        </div>
+        <div class="step-visual">
+          <div class="card">
+            <div class="card-bar">
+              <div class="card-bar-dot"></div><div class="card-bar-dot"></div>
+              <span class="card-bar-title">BFL-07734 · Aarush Choudhary</span>
+              <span style="margin-left:auto;display:flex;gap:5px">
+                <span style="background:rgba(255,255,255,.15);padding:2px 8px;border-radius:5px;font-size:10px;color:#fff">💬 WA</span>
+                <span style="background:rgba(255,255,255,.15);padding:2px 8px;border-radius:5px;font-size:10px;color:#fff">📞 Call</span>
+                <span style="background:#fff;padding:2px 8px;border-radius:5px;font-size:10px;color:#1a1a2e;font-weight:700">✓ Log</span>
+              </span>
+            </div>
+            <div class="mini-detail">
+              <div class="mini-detail-header">
+                <div class="mini-avatar" style="background:#dc2626;width:36px;height:36px;font-size:13px;flex-shrink:0">AC</div>
+                <div>
+                  <div style="font-size:14px;font-weight:700">Aarush Choudhary</div>
+                  <div style="font-size:11px;color:#64748b">Personal Loan · BFL-07734 · +91 93456 78901</div>
+                  <div style="display:flex;gap:5px;margin-top:4px;flex-wrap:wrap">
+                    <span class="status-tag" style="background:#eff6ff;color:#2563eb;font-size:10px;padding:2px 7px">● Partial Paid</span>
+                    <span class="status-tag" style="background:#fef2f2;color:#dc2626;font-size:10px;padding:2px 7px">18 days overdue</span>
+                    <span class="status-tag" style="background:#f9fafb;color:#374151;font-size:10px;padding:2px 7px">Personal Loan</span>
+                  </div>
+                </div>
+              </div>
+              <div class="mini-fin-grid">
+                <div class="mini-fin-cell"><div class="mini-fin-lbl">Principal</div><div class="mini-fin-val gray">—</div></div>
+                <div class="mini-fin-cell"><div class="mini-fin-lbl">Outstanding</div><div class="mini-fin-val">₹10K</div></div>
+                <div class="mini-fin-cell"><div class="mini-fin-lbl">Penal</div><div class="mini-fin-val gray">₹0</div></div>
+                <div class="mini-fin-cell red-bg"><div class="mini-fin-lbl">Total Due</div><div class="mini-fin-val red">₹10,000</div></div>
+              </div>
+              <div style="font-size:22px;font-weight:800;color:#dc2626;margin-bottom:8px">18 <span style="font-size:11px;font-weight:600;color:#94a3b8">DPD</span></div>
+              <div class="mini-next-action">
+                <span style="font-size:16px">⚡</span>
+                <div>
+                  <div class="mini-na-label">Next Action</div>
+                  <div class="mini-na-text">Send Payment Link</div>
+                </div>
+                <span style="margin-left:auto;font-size:11px;color:#2563eb">📅 26 Mar 2026</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: Activity Tab -->
+      <div class="step fade-up">
+        <div class="step-meta">
+          <div class="step-num">3</div>
+          <div class="step-title">Activity Timeline — Every Action Logged</div>
+          <div class="step-desc">Every interaction is automatically logged by the AI — calls, WhatsApp chats, payments, status changes. Agents always have full context without manual note-taking.</div>
+          <ul class="step-bullets">
+            <li>AI calls and chats auto-logged with sentiment analysis</li>
+            <li>Payment receipts and PTP commitments recorded</li>
+            <li>Status transitions tracked with before/after states</li>
+          </ul>
+        </div>
+        <div class="step-visual">
+          <div class="card">
+            <div class="card-bar">
+              <span class="card-bar-title">Activity</span>
+            </div>
+            <div class="activity-mini">
+              <div class="act-item">
+                <div class="act-dot-wrap"><div class="act-dot" style="background:#3b82f6"></div><div class="act-line"></div></div>
+                <div class="act-body">
+                  <span class="act-type" style="background:#eff6ff;color:#2563eb">💬 AI Chat <span class="act-time">Just now</span></span>
+                  <div class="act-title">AI Chat Session</div>
+                  <div><span style="background:#f3f4f6;color:#6b7280;font-size:10px;padding:2px 8px;border-radius:10px">Neutral</span> <span style="background:#eff6ff;color:#2563eb;font-size:10px;padding:2px 8px;border-radius:6px;margin-left:4px">⚡ Send Payment Link · 26 Mar</span></div>
+                </div>
+              </div>
+              <div class="act-item">
+                <div class="act-dot-wrap"><div class="act-dot" style="background:#22c55e"></div><div class="act-line"></div></div>
+                <div class="act-body">
+                  <span class="act-type" style="background:#fdf4ff;color:#a855f7">📞 Call Answered <span class="act-time">Just now</span></span>
+                  <div class="act-title">AI Recovery Call</div>
+                  <div><span style="background:#f3f4f6;color:#6b7280;font-size:10px;padding:2px 8px;border-radius:10px">Neutral</span></div>
+                </div>
+              </div>
+              <div class="act-item">
+                <div class="act-dot-wrap"><div class="act-dot" style="background:#22c55e"></div><div class="act-line"></div></div>
+                <div class="act-body">
+                  <span class="act-type" style="background:#f0fdf4;color:#16a34a">💰 Payment <span class="act-time">25 Mar</span></span>
+                  <div class="act-title">Partial payment — ₹10,000 received</div>
+                  <div class="act-desc">₹10,000 received on call. ₹20,000 outstanding.</div>
+                </div>
+              </div>
+              <div class="act-item">
+                <div class="act-dot-wrap"><div class="act-dot" style="background:#f97316"></div></div>
+                <div class="act-body">
+                  <span class="act-type" style="background:#fdf4ff;color:#a855f7">📞 Call Answered <span class="act-time">22 Mar</span></span>
+                  <div class="act-title">AI call — PTP secured (3rd attempt)</div>
+                  <div class="act-desc">Argument. Forced partial PTP. ₹10,000 by 23 Mar.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 4: Calls Tab -->
+      <div class="step reverse fade-up">
+        <div class="step-meta">
+          <div class="step-num">4</div>
+          <div class="step-title">Calls Tab — AI-Generated Summaries</div>
+          <div class="step-desc">Every AI recovery call is recorded, transcribed, and summarised automatically. Agents review outcomes in seconds — no call notes required.</div>
+          <ul class="step-bullets">
+            <li>AI or agent call clearly labelled on each row</li>
+            <li>One-click 🧠 SUMMARY expands the AI-written outcome</li>
+            <li>Call status, duration, and date always visible</li>
+          </ul>
+        </div>
+        <div class="step-visual">
+          <div class="card">
+            <div class="card-bar"><span class="card-bar-title">Calls (4)</span></div>
+            <div class="calls-mini">
+              <div>
+                <div class="call-row">
+                  <span class="call-num-badge">Call 4</span>
+                  <span class="call-ai-badge">💬 Chat</span>
+                  <span class="call-time-txt">15 Apr 2026, 11:25 pm</span>
+                  <span class="call-summary-btn" onclick="this.closest('.calls-mini').querySelector('#s4').classList.toggle('open')">🧠 SUMMARY</span>
+                  <span class="call-status-green">Answered</span>
+                </div>
+                <div class="summary-expand" id="s4">AI WhatsApp chat. Customer confirmed intent to pay ₹10,000. Payment link sent. Awaiting confirmation.</div>
+              </div>
+              <div>
+                <div class="call-row">
+                  <span class="call-num-badge">Call 3</span>
+                  <span class="call-ai-badge">🤖 AI</span>
+                  <span class="call-time-txt">15 Apr 2026, 03:41 pm</span>
+                  <span class="call-summary-btn" onclick="this.closest('.calls-mini').querySelector('#s3').classList.toggle('open')">🧠 SUMMARY</span>
+                  <span class="call-status-green">Answered</span>
+                </div>
+                <div class="summary-expand" id="s3">AI Recovery Call — customer cooperative. Requested payment link to be resent. Link resent. PTP by 16 Apr.</div>
+              </div>
+              <div>
+                <div class="call-row">
+                  <span class="call-num-badge">Call 1</span>
+                  <span class="call-ai-badge">🤖 AI</span>
+                  <span class="call-time-txt">25 Mar 2026 · 11:30 AM</span>
+                  <span class="call-summary-btn" onclick="this.closest('.calls-mini').querySelector('#s1').classList.toggle('open')">🧠 SUMMARY</span>
+                  <span style="font-size:11px;color:#94a3b8">2m 26s</span>
+                  <span class="call-status-green">Answered</span>
+                </div>
+                <div class="summary-expand" id="s1">First call after 18 DPD. Customer disputed charges. AI de-escalated. PTP secured for ₹10,000 by 26 Mar.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<footer>
+  <strong>RecoverAI</strong> by Bajaj Finance &nbsp;·&nbsp; AI-powered loan recovery &nbsp;·&nbsp; Built with Priya Sharma, Recovery Agent
+</footer>
+
+<script>
+// ── AI BOT DEMO LOGIC ──
+let msgs = [];
+let aiActive = false;
+
+const getTime = () => {
+  const n = new Date();
+  let h = n.getHours(), m = String(n.getMinutes()).padStart(2,'0');
+  const ap = h >= 12 ? 'pm' : 'am';
+  h = h % 12 || 12;
+  return `${h}:${m} ${ap}`;
+};
+
+function handToAI() {
+  if (aiActive) return;
+  aiActive = true;
+  const btn = document.getElementById('handAiBtn');
+  btn.textContent = '🤖 AI Active';
+  btn.classList.add('active');
+  const empty = document.getElementById('demoEmpty');
+  if (empty) empty.remove();
+
+  const script = [
+    { text: 'Hello Aarush! 👋 This is an automated message from Bajaj Finance.', delay: 1000 },
+    { text: 'We noticed your Personal Loan EMI of ₹10,000 (Loan ID: BFL-07734) is 18 days overdue.', delay: 1600 },
+    { text: 'Continuing to delay may attract additional penal charges and affect your credit score.\n\nWould you like to clear your dues now?', delay: 1800,
+      qr: ['Yes, send me the link', "I'll pay next week", 'I already paid', 'I have a complaint'] },
+  ];
+
+  playScript(script, 0);
+}
+
+const flows = {
+  'Yes, send me the link': [
+    { text: 'Great! Generating your secure payment link now… 🔗', delay: 900 },
+    { text: 'Here\'s your payment link:\nhttps://pay.bajajfinance.in/p/BFL-07734\n\nValid for 24 hours. Please complete the payment at your earliest convenience.', delay: 1500 },
+    { text: '✅ Once received, your account will be updated and a confirmation SMS sent to your registered number.', delay: 1200 },
+  ],
+  "I'll pay next week": [
+    { text: 'I understand, Aarush. However, each additional day may add penal charges to your outstanding.', delay: 1000 },
+    { text: 'Can I lock in a specific date? This will be recorded as a Promise to Pay (PTP) and no further calls will be made until then.', delay: 1400,
+      qr: ['June 15', 'June 17', 'June 20', 'I need more time'] },
+  ],
+  'I already paid': [
+    { text: 'Thank you for letting us know! Let me check our records…', delay: 1100 },
+    { text: '⚠️ Our system does not reflect a recent payment for BFL-07734. This could be a processing delay (up to 48 hours).', delay: 1500 },
+    { text: 'Please reply with your UTR number or transaction ID and I\'ll escalate this for immediate verification. Your reference: ESC-2026-0610.', delay: 1400 },
+  ],
+  'I have a complaint': [
+    { text: 'I\'m sorry to hear that, Aarush. Your concern matters to us.', delay: 900 },
+    { text: 'I\'m escalating this to our human support team. A representative will contact you within 24 business hours.', delay: 1300 },
+    { text: 'Complaint Reference ID: CMP-2026-0610-AC\n\nIs there anything specific you\'d like noted for the team?', delay: 1200 },
+  ],
+  'June 15': [
+    { text: '✅ PTP locked in for June 15. A reminder will be sent to you on June 14.', delay: 1000 },
+    { text: 'Payment link will be resent on June 14 morning. Thank you for your cooperation, Aarush!', delay: 1200 },
+  ],
+  'June 17': [
+    { text: '✅ PTP confirmed for June 17. Reminder set for June 16.', delay: 1000 },
+    { text: 'No further calls will be made until June 17. We appreciate your cooperation!', delay: 1100 },
+  ],
+  'June 20': [
+    { text: '⚠️ PTP set for June 20. Please note: delay beyond this date may result in NPA classification for your account.', delay: 1100 },
+    { text: 'Reminder scheduled for June 19. Thank you, Aarush.', delay: 1000 },
+  ],
+  'I need more time': [
+    { text: 'I understand financial situations can be challenging.', delay: 900 },
+    { text: 'I\'m connecting you with a human recovery officer who can discuss a repayment plan that works for you. Please expect a call within 4 business hours.', delay: 1400 },
+  ],
+};
+
+function playScript(script, idx) {
+  if (idx >= script.length) return;
+  const msg = script[idx];
+  showTyping();
+  setTimeout(() => {
+    hideTyping();
+    addMsg('bot', msg.text);
+    if (msg.qr) addQR(msg.qr);
+    if (!msg.qr && idx + 1 < script.length) {
+      setTimeout(() => playScript(script, idx + 1), 400);
+    }
+  }, msg.delay);
+}
+
+function addMsg(side, text) {
+  const container = document.getElementById('demoMessages');
+  const div = document.createElement('div');
+  div.className = `d-bubble ${side === 'bot' ? 'bot' : 'usr'}`;
+  div.innerHTML = `${text.replace(/\n/g,'<br>')}<div class="d-bubble-t">${getTime()}</div>`;
+  container.appendChild(div);
+  requestAnimationFrame(() => requestAnimationFrame(() => div.classList.add('vis')));
+  container.scrollTop = container.scrollHeight;
+  msgs.push({ side, text });
+}
+
+function addQR(replies) {
+  const container = document.getElementById('demoMessages');
+  removeQR();
+  const bar = document.createElement('div');
+  bar.className = 'qr-bar';
+  bar.id = 'qrBar';
+  replies.forEach(r => {
+    const btn = document.createElement('button');
+    btn.className = 'qr';
+    btn.textContent = r;
+    btn.onclick = () => pickQR(r);
+    bar.appendChild(btn);
+  });
+  container.appendChild(bar);
+  container.scrollTop = container.scrollHeight;
+}
+
+function removeQR() {
+  const el = document.getElementById('qrBar');
+  if (el) el.remove();
+}
+
+function pickQR(reply) {
+  removeQR();
+  addMsg('usr', reply);
+  const flow = flows[reply];
+  if (flow) setTimeout(() => playScript(flow, 0), 500);
+  else setTimeout(() => {
+    showTyping();
+    setTimeout(() => { hideTyping(); addMsg('bot', 'Thank you for your response. Our team will follow up shortly.'); }, 1200);
+  }, 400);
+}
+
+let typingEl = null;
+function showTyping() {
+  const container = document.getElementById('demoMessages');
+  typingEl = document.createElement('div');
+  typingEl.className = 'd-typing';
+  typingEl.innerHTML = '<div class="dtd"></div><div class="dtd"></div><div class="dtd"></div>';
+  container.appendChild(typingEl);
+  requestAnimationFrame(() => requestAnimationFrame(() => typingEl.classList.add('vis')));
+  container.scrollTop = container.scrollHeight;
+}
+
+function hideTyping() {
+  if (typingEl) { typingEl.remove(); typingEl = null; }
+}
+
+function sendManual() {
+  const inp = document.getElementById('demoInput');
+  const val = inp.value.trim();
+  if (!val) return;
+  inp.value = '';
+  removeQR();
+  addMsg('usr', val);
+  setTimeout(() => {
+    showTyping();
+    setTimeout(() => {
+      hideTyping();
+      addMsg('bot', `Thank you for your message, Aarush. I have noted this and will process your request for loan BFL-07734 shortly. For urgent help call 1800-XXX-XXXX.`);
+    }, 1400);
+  }, 400);
+}
+
+// ── MINI WA ANIMATION (step 3 visual placeholder) ──
+// (Activity and Calls use static HTML above)
+
+// ── SCROLL FADE-UP ──
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('in'); });
+}, { threshold: 0.12 });
+
+document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
